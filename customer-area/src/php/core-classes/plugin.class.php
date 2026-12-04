@@ -329,6 +329,7 @@ if (!class_exists('CUAR_Plugin')) :
             ]);
             wp_register_script('cuar.frontend', CUAR_PLUGIN_URL . 'assets/frontend/js/customer-area.min.js',
                 ['jquery',
+                 'underscore',
                  'jquery-ui-core',
                  'jquery-ui-draggable',
                  'jquery-ui-droppable',

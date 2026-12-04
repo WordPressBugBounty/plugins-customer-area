@@ -73,6 +73,21 @@ if (!class_exists('CUAR_PostOwnerAddOn')) :
             {
                 add_action('template_redirect', [&$this, 'protect_single_post_access']);
                 add_action('init', [&$this, 'register_query_var']);
+
+                // Private content is only readable one post at a time, through the ownership check above. Keep it
+                // out of every WordPress view that lists posts without that check.
+                add_filter('posts_where', [&$this, 'exclude_private_content_from_main_query'], 10, 2);
+                add_filter('comment_feed_where', [&$this, 'exclude_private_content_from_comment_feed'], 10, 2);
+                add_filter('widget_comments_args', [&$this, 'exclude_private_content_from_comment_widgets']);
+                add_filter('oembed_request_post_id', [&$this, 'exclude_private_content_from_oembed']);
+                add_filter('wp_sitemaps_post_types', [&$this, 'exclude_private_content_from_sitemaps']);
+                add_filter('wp_sitemaps_taxonomies', [&$this, 'exclude_private_taxonomies_from_sitemaps']);
+
+                // SEO plugins replace the WordPress sitemap with their own
+                add_filter('wpseo_sitemap_exclude_post_type', [&$this, 'exclude_private_post_type_from_seo_sitemap'], 10, 2);
+                add_filter('wpseo_sitemap_exclude_taxonomy', [&$this, 'exclude_private_taxonomy_from_seo_sitemap'], 10, 2);
+                add_filter('rank_math/sitemap/exclude_post_type', [&$this, 'exclude_private_post_type_from_seo_sitemap'], 10, 2);
+                add_filter('rank_math/sitemap/exclude_taxonomy', [&$this, 'exclude_private_taxonomy_from_seo_sitemap'], 10, 2);
             }
 
             add_action('cuar/core/on-plugin-update', [&$this, 'plugin_version_upgrade'], 10, 2);
@@ -1376,6 +1391,191 @@ if (!class_exists('CUAR_PostOwnerAddOn')) :
             }
 
             do_action('cuar/core/ownership/protect-single-post/on-access-granted', $post);
+        }
+
+        /**
+         * Post types holding customers' private content (content and container types of the core and add-ons).
+         *
+         * @return string[]
+         */
+        public function get_protected_post_types()
+        {
+            $post_types = array_merge(
+                $this->plugin->get_content_post_types(),
+                $this->plugin->get_container_post_types(),
+                ['cuar_payment']
+            );
+
+            return array_values(array_unique(array_filter(
+                (array) apply_filters('cuar/core/ownership/protected-post-types', $post_types),
+                'is_string'
+            )));
+        }
+
+        /**
+         * SQL condition excluding the protected post types, or an empty string when there are none.
+         *
+         * @return string
+         */
+        private function get_protected_post_types_sql_exclusion()
+        {
+            global $wpdb;
+
+            $post_types = $this->get_protected_post_types();
+            if (empty($post_types))
+            {
+                return '';
+            }
+
+            $placeholders = implode(', ', array_fill(0, count($post_types), '%s'));
+
+            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- placeholders only
+            return $wpdb->prepare(" AND {$wpdb->posts}.post_type NOT IN ($placeholders)", $post_types);
+        }
+
+        /**
+         * Feeds, archives, search results and embeds of the front-end main query list posts without checking who
+         * owns them (only singular views are checked, in protect_single_post_access()). Remove private content
+         * from them. The customer area lists private content with its own queries, which this does not touch.
+         *
+         * @param string   $where
+         * @param WP_Query $query
+         *
+         * @return string
+         */
+        public function exclude_private_content_from_main_query($where, $query)
+        {
+            if (is_admin() || !($query instanceof WP_Query) || !$query->is_main_query() || $query->is_singular())
+            {
+                return $where;
+            }
+
+            return $where . $this->get_protected_post_types_sql_exclusion();
+        }
+
+        /**
+         * The site-wide comments feed lists the comments of every published post, whatever its type.
+         *
+         * @param string   $where
+         * @param WP_Query $query
+         *
+         * @return string
+         */
+        public function exclude_private_content_from_comment_feed($where, $query)
+        {
+            if (($query instanceof WP_Query) && $query->is_singular())
+            {
+                // Singular comment feeds go through protect_single_post_access()
+                return $where;
+            }
+
+            return $where . $this->get_protected_post_types_sql_exclusion();
+        }
+
+        /**
+         * Recent comments widget and Latest Comments block.
+         *
+         * @param array $args
+         *
+         * @return array
+         */
+        public function exclude_private_content_from_comment_widgets($args)
+        {
+            if (empty($args['post_type']))
+            {
+                $args['post_type'] = array_values(array_diff(
+                    get_post_types(['public' => true]),
+                    $this->get_protected_post_types()
+                ));
+            }
+
+            return $args;
+        }
+
+        /**
+         * oEmbed discovery would return the title and author of a private post from its URL.
+         *
+         * @param int $post_id
+         *
+         * @return int
+         */
+        public function exclude_private_content_from_oembed($post_id)
+        {
+            if ($post_id && in_array(get_post_type($post_id), $this->get_protected_post_types(), true))
+            {
+                return 0;
+            }
+
+            return $post_id;
+        }
+
+        /**
+         * @param WP_Post_Type[] $post_types
+         *
+         * @return WP_Post_Type[]
+         */
+        public function exclude_private_content_from_sitemaps($post_types)
+        {
+            return array_diff_key($post_types, array_flip($this->get_protected_post_types()));
+        }
+
+        /**
+         * Remove the taxonomies used only by private content (private page categories, invoice status...).
+         *
+         * @param WP_Taxonomy[] $taxonomies
+         *
+         * @return WP_Taxonomy[]
+         */
+        public function exclude_private_taxonomies_from_sitemaps($taxonomies)
+        {
+            return array_filter($taxonomies, function ($taxonomy) {
+                return !$this->is_private_taxonomy($taxonomy);
+            });
+        }
+
+        /**
+         * Yoast SEO (wpseo_sitemap_exclude_post_type) and Rank Math (rank_math/sitemap/exclude_post_type).
+         *
+         * @param bool   $exclude
+         * @param string $post_type
+         *
+         * @return bool
+         */
+        public function exclude_private_post_type_from_seo_sitemap($exclude, $post_type)
+        {
+            return $exclude || in_array($post_type, $this->get_protected_post_types(), true);
+        }
+
+        /**
+         * Yoast SEO (wpseo_sitemap_exclude_taxonomy) and Rank Math (rank_math/sitemap/exclude_taxonomy).
+         *
+         * @param bool   $exclude
+         * @param string $taxonomy
+         *
+         * @return bool
+         */
+        public function exclude_private_taxonomy_from_seo_sitemap($exclude, $taxonomy)
+        {
+            return $exclude || $this->is_private_taxonomy(get_taxonomy($taxonomy));
+        }
+
+        /**
+         * A taxonomy used only by private content types (private page categories, invoice status...).
+         *
+         * @param WP_Taxonomy|false $taxonomy
+         *
+         * @return bool
+         */
+        private function is_private_taxonomy($taxonomy)
+        {
+            if (!($taxonomy instanceof WP_Taxonomy))
+            {
+                return false;
+            }
+
+            $object_types = (array) $taxonomy->object_type;
+
+            return !empty($object_types) && !array_diff($object_types, $this->get_protected_post_types());
         }
 
         /*------- OTHER FUNCTIONS ---------------------------------------------------------------------------------------*/

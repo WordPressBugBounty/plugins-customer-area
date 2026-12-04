@@ -1,16 +1,16 @@
-=== WP Customer Area ===
+=== WP Customer Area – Client Portal, Private Files & Pages ===
 
 Contributors: 		  aguilatechnologies
 Donate link:        https://wp-customerarea.com/addons/
-Tags:               private files,client area,customer area,client portal,customer portal,user files,secure area,crm,project,project management,access control,files
+Tags:               client portal,customer portal,private files,client area,customer area
 Requires at least:  5.0
 Requires PHP:       7.2
 Tested up to:       7.1
-Stable tag:         8.4.6
+Stable tag:         8.4.7
 License:            GPLv2 or later
 License URI:        http://www.gnu.org/licenses/gpl-2.0.html
 
-WP Customer Area is a modular all-in-one solution to manage private content with WordPress.
+A WordPress client portal: share private files and pages with each client in a secure customer area. Modular, with add-ons as you grow.
 
 == Description ==
 
@@ -103,6 +103,12 @@ You have all the information on the [plugin website](https://wp-customerarea.com
 Open a new topic on the plugin's support forum, I will consider every feature request and all ideas are welcome.
 
 == Changelog ==
+
+= 8.4.7 (2026/12/03) =
+
+* Security: private content no longer appears in WordPress feeds, listings, search results, embeds and sitemaps. Thanks to Naoki Kawahigashi (Patchstack) for reporting this. Updating is strongly recommended.
+* Security: updated bundled JavaScript libraries (JSZip 3.10.1, Summernote 0.9.1) and hardened tooltips and popovers in the front-office. Updating is recommended.
+* The front-office script now uses the Underscore library shipped with WordPress instead of an outdated bundled copy.
 
 = 8.4.6 (2026/11/17) =
 

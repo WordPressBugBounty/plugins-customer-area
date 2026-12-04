@@ -392,7 +392,7 @@ class CUAR_Payment extends CUAR_CustomPost
             'show_ui'             => true,
             'show_in_menu'        => false,
             'show_in_nav_menus'   => false,
-            'publicly_queryable'  => true,
+            'publicly_queryable'  => false,
             'exclude_from_search' => true,
             'has_archive'         => false,
             'query_var'           => self::$POST_TYPE,

@@ -499,14 +499,13 @@
                 if (typeof $.fn.tooltip === 'function') {
                     var Tooltips = $("[data-toggle=tooltip]", $wrapperCSS);
                     if (Tooltips.length) {
-                        if (Tooltips.parents('#sidebar_left')) {
-                            Tooltips.tooltip({
-                                container: $wrapperJS,
-                                template: '<div class="tooltip" role="tooltip"><div class="tooltip-arrow"></div><div class="tooltip-inner"></div></div>'
-                            });
-                        } else {
-                            Tooltips.tooltip({container: $wrapperJS});
-                        }
+                        // Options passed here override data-* attributes: content posted by users
+                        // must not be able to inject HTML or a custom template into tooltips.
+                        Tooltips.tooltip({
+                            container: $wrapperJS,
+                            html: false,
+                            template: '<div class="tooltip" role="tooltip"><div class="tooltip-arrow"></div><div class="tooltip-inner"></div></div>'
+                        });
                     }
                 }
 
@@ -514,7 +513,11 @@
                 if (typeof $.fn.popover === 'function') {
                     var Popovers = $("[data-toggle=popover]", $wrapperJS);
                     if (Popovers.length) {
-                        Popovers.popover({container: wrapperJS});
+                        Popovers.popover({
+                            container: $wrapperJS,
+                            html: false,
+                            template: '<div class="popover" role="tooltip"><div class="arrow"></div><h3 class="popover-title"></h3><div class="popover-content"></div></div>'
+                        });
                     }
                 }
 
