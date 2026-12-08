@@ -41,6 +41,9 @@ if ( !class_exists('CUAR_ContainerOwnerAddOn')) :
 
         public function run_addon($plugin)
         {
+            // Runs after the container add-ons (priority 10) and before the filters that wrap the query (Content Expiry: 10000)
+            add_filter('cuar/core/ownership/container/meta-query', array(&$this, 'deny_all_when_no_owner_clause'), 9990);
+
             // Init the admin interface if needed
             if (is_admin())
             {
@@ -71,6 +74,19 @@ if ( !class_exists('CUAR_ContainerOwnerAddOn')) :
 
             return apply_filters('cuar/core/ownership/container/meta-query', $base_meta_query, $user_id, null,
 	            $post_type);
+        }
+
+        /**
+         * Without any container add-on, the meta query has no owner clause and would not restrict the query at all.
+         * Add a clause that matches nothing instead, so the query fails closed.
+         *
+         * @param array $meta_query
+         *
+         * @return array
+         */
+        public function deny_all_when_no_owner_clause($meta_query)
+        {
+            return CUAR_PostOwnerAddOn::fail_closed_meta_query($meta_query);
         }
 
         public function get_owner_meta_query_component($key, $owner_id)

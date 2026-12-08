@@ -65,6 +65,9 @@ if (!class_exists('CUAR_PostOwnerAddOn')) :
             $this->usr_owner_type = new CUAR_PostOwnerUserOwnerType($this);
             $this->ajax_helper = new CUAR_PostOwnerAjaxHelper($plugin, $this);
 
+            // Runs after the owner types (priority 10) and before the filters that wrap the query (Content Expiry: 10000)
+            add_filter('cuar/core/ownership/content/meta-query', [&$this, 'deny_all_when_no_owner_clause'], 9990);
+
             if (is_admin())
             {
                 $this->admin_interface = new CUAR_PostOwnerAdminInterface($plugin, $this);
@@ -127,6 +130,47 @@ if (!class_exists('CUAR_PostOwnerAddOn')) :
 
             return apply_filters('cuar/core/ownership/content/meta-query', $base_meta_query, $user_id, $this,
 	            $post_type);
+        }
+
+        /**
+         * An ownership meta query without any owner clause would not restrict the query at all and list the private
+         * content of every user. Add a clause that matches nothing instead, so the query fails closed.
+         *
+         * @param array $meta_query
+         *
+         * @return array
+         */
+        public function deny_all_when_no_owner_clause($meta_query)
+        {
+            return self::fail_closed_meta_query($meta_query);
+        }
+
+        /**
+         * @param array $meta_query
+         *
+         * @return array The meta query, with a clause that matches nothing if it had no clause at all
+         */
+        public static function fail_closed_meta_query($meta_query)
+        {
+            if ( !is_array($meta_query))
+            {
+                $meta_query = ['relation' => 'OR'];
+            }
+
+            foreach (array_keys($meta_query) as $key)
+            {
+                if ($key !== 'relation')
+                {
+                    return $meta_query;
+                }
+            }
+
+            $meta_query[] = [
+                'key'     => '_cuar_no_owner_clause',
+                'compare' => 'EXISTS',
+            ];
+
+            return $meta_query;
         }
 
         /**

@@ -6,7 +6,7 @@ Tags:               client portal,customer portal,private files,client area,cust
 Requires at least:  5.0
 Requires PHP:       7.2
 Tested up to:       7.1
-Stable tag:         8.4.7
+Stable tag:         8.4.8
 License:            GPLv2 or later
 License URI:        http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -103,6 +103,12 @@ You have all the information on the [plugin website](https://wp-customerarea.com
 Open a new topic on the plugin's support forum, I will consider every feature request and all ideas are welcome.
 
 == Changelog ==
+
+= 8.4.8 (2026/12/07) =
+
+* Fix: creating a private page or a private file from the front-office failed with "Trying to cheat?" since version 8.4.5 (thanks to the customer who reported it)
+* Security: the front-end skin script now only reads its layout settings as CSS selectors (thanks to AndrewN via Patchstack).
+* Security: hardened ownership checks in private content queries. Updating is recommended.
 
 = 8.4.7 (2026/12/03) =
 

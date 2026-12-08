@@ -19,6 +19,34 @@
             $collectionToGrid = $('#cuar-js-collection-to-grid', $wrapperJS), // list view button
             $collectionFilterButtons = $('.cuar-js-collection-filters-buttons', $wrapperJS),
 
+        // Layout settings come from data-* attributes of the wrapper, which may also be any element of the page
+        // content with the same id: only ever use them as selectors, never let jQuery parse them as HTML.
+            findLayoutElements = function (selector) {
+                if (typeof selector !== 'string') {
+                    return $();
+                }
+                selector = $.trim(selector);
+                if (selector === '' || selector.indexOf('<') !== -1) {
+                    return $();
+                }
+                try {
+                    return $(document).find(selector);
+                } catch (e) {
+                    return $();
+                }
+            },
+            sumLayoutHeights = function (selectorList) {
+                var total = 0;
+                var selectors = typeof selectorList === 'string' ? selectorList.split(',') : [];
+                for (var i = 0; i < selectors.length; i++) {
+                    var $els = findLayoutElements(selectors[i]);
+                    if ($els.length) {
+                        total = total + $els.outerHeight(true);
+                    }
+                }
+                return total;
+            },
+
         // Helper Functions
         // -
             runHelpers = function () {
@@ -236,13 +264,8 @@
 
                             // Define the tray height depending on html data attributes if they exist
                             if ($wrapperJS.attr('data-tray-height-substract') && $wrapperJS.attr('data-tray-height-base')) {
-                                var heightBase = 'window' ? $(window).height() : $($(wrapperJS).data('tray-height-base')).innerHeight();
-                                var heightSubstract = $wrapperJS.data('tray-height-substract').split(',');
-                                for (var i = 0; i < heightSubstract.length; i++) {
-                                    if($(heightSubstract[i]).length > 0) {
-                                        heightEls = heightEls + $(heightSubstract[i]).outerHeight(true);
-                                    }
-                                }
+                                var heightBase = $(window).height();
+                                heightEls = heightEls + sumLayoutHeights($wrapperJS.attr('data-tray-height-substract'));
                                 trayHeight = heightBase - heightEls;
 
                             } else {
@@ -255,7 +278,8 @@
 
                             // Helper to not let the tray be too small
                             if ($wrapperJS.attr('data-tray-height-minimum')) {
-                                trayHeight = (trayHeight < $wrapperJS.attr('data-tray-height-minimum')) ? $wrapperJS.attr('data-tray-height-minimum') : trayHeight;
+                                var trayHeightMinimum = parseInt($wrapperJS.attr('data-tray-height-minimum'), 10) || 0;
+                                trayHeight = (trayHeight < trayHeightMinimum) ? trayHeightMinimum : trayHeight;
                             } else {
                                 trayHeight = (trayHeight < trayMinimumHeight) ? trayMinimumHeight : trayHeight;
                             }
@@ -396,13 +420,8 @@
                           // Define the content height depending on html data attributes if they exist
                           if ((($wrapperJS.attr('data-bypass-pages-without-sidebars').length && !$wrapperJS.attr('data-bypass-pages-without-sidebars')) || !$wrapperJS.attr('data-bypass-pages-without-sidebars').length)
                             && $wrapperJS.attr('data-content-substract') && $wrapperJS.attr('data-tray-height-base')) {
-                            var heightBase = 'window' ? $(window).height() : $($(wrapperJS).data('tray-height-base')).innerHeight();
-                            var heightSubstract = $wrapperJS.data('content-substract').split(',');
-                            for (var i = 0; i < heightSubstract.length; i++) {
-                              if ($(heightSubstract[i]).length) {
-                                heightEls = heightEls + $(heightSubstract[i]).outerHeight(true);
-                              }
-                            }
+                            var heightBase = $(window).height();
+                            heightEls = heightEls + sumLayoutHeights($wrapperJS.attr('data-content-substract'));
                             trayHeight = heightBase - heightEls;
 
                             // Define the new center height depending on data-attributes
@@ -449,8 +468,9 @@
                         var cntWidth = $('#cuar-js-content-container').innerWidth();
                         if (($('body').hasClass('disable-tray-rescale') && cntWidth < 700) || cntWidth < 550) {
                             if (fcRefreshCurrentPos === 'desktop' || fcRefreshCurrentPos === false) {
-                                $($wrapperJS.data('tray-mobile')).empty();
-                                dataAppend.appendTo($($wrapperJS.data('tray-mobile')));
+                                var $trayMobile = findLayoutElements($wrapperJS.attr('data-tray-mobile')).first();
+                                $trayMobile.empty();
+                                dataAppend.appendTo($trayMobile);
                                 trayCenter.addClass('tray-on-bottom');
                                 dataTray.hide();
                                 fcRefreshCurrentPos = 'mobile';

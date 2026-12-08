@@ -821,7 +821,9 @@ if (!class_exists('CUAR_AbstractEditContentPageAddOn')) :
             {
                 if (isset($_POST['cuar_post_id'])) // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by the form handler
                 {
-                    $this->current_post_id = absint($_POST['cuar_post_id']); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+                    // The creation forms post -1: keep it, absint() would turn it into post 1
+                    $post_id = (int) $_POST['cuar_post_id']; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+                    $this->current_post_id = $post_id > 0 ? $post_id : -1;
                 }
                 else if (get_query_var('cuar_post_id', 0) > 0)
                 {
