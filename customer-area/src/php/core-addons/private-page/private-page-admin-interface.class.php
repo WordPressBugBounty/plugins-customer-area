@@ -75,13 +75,13 @@ class CUAR_PrivatePageAdminInterface {
 				$terms = get_terms($tax_slug);
 	
 				// output html for taxonomy dropdown filter
-				echo "<select name='$tax_slug' id='$tax_slug' class='postform'>";
-				echo "<option value=''>Show All $tax_name</option>";
+				echo '<select name="' . esc_attr( $tax_slug ) . '" id="' . esc_attr( $tax_slug ) . '" class="postform">';
+				echo '<option value="">' . esc_html( sprintf( __( 'Show All %s', 'cuar' ), $tax_name ) ) . '</option>';
 				
+				// Display only: keeps the current filter selected
+				$current = ( isset( $_GET[$tax_slug] ) && is_string( $_GET[$tax_slug] ) ) ? sanitize_title( wp_unslash( $_GET[$tax_slug] ) ) : null; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 				foreach ($terms as $term) {
-					$selected = selected( isset( $_GET[$tax_slug] ) ? $_GET[$tax_slug] : null, $term->slug, false );
-					
-					echo '<option value="' . $term->slug . '" ' . $selected . '>' . $term->name .' (' . $term->count .')</option>';
+					echo '<option value="' . esc_attr( $term->slug ) . '" ' . selected( $current, $term->slug, false ) . '>' . esc_html( $term->name ) . ' (' . (int) $term->count . ')</option>';
 				}
 				echo "</select>";
 			}

@@ -223,10 +223,11 @@ function cuar_wp_editor_settings($extra_settings = array())
  *
  * @param string $path   Part of the URL to merge
  * @param bool   $bypass Return the raw URL (no path mapping, no UTM parameters)
+ * @param array  $utm    Override or add UTM parameters, e.g. ['utm_campaign' => 'a3-dashboard', 'utm_content' => 'notifications']
  *
  * @return string
  */
-function cuar_site_url($path = null, $bypass = false)
+function cuar_site_url($path = null, $bypass = false, $utm = [])
 {
 	$site = 'https://wp-customerarea.com';
 
@@ -259,11 +260,15 @@ function cuar_site_url($path = null, $bypass = false)
 
 	// The feed is fetched by the server, not visited
 	if ($path !== '/feed') {
-		$url = add_query_arg([
+		$params = [
 			'utm_source'   => 'wp-admin',
 			'utm_medium'   => 'plugin',
 			'utm_campaign' => 'customer-area',
-		], $url);
+		];
+		foreach ((array) $utm as $key => $value) {
+			if (strpos($key, 'utm_') === 0) $params[$key] = sanitize_key($value);
+		}
+		$url = add_query_arg($params, $url);
 	}
 
 	return esc_url($url);

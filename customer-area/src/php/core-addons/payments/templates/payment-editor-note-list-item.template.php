@@ -1,5 +1,8 @@
 <?php /**
- * Template version: 4.0.0
+ * Template version: 4.0.1
+ *
+ * -= 4.0.1 =-
+ * - Escape displayed values (security hardening)
  *
  * -= 4.0.0 =-
  * - Code review
@@ -20,7 +23,7 @@ if (!is_string($author)) $author = $author->user_login;
 ?>
 
 <div class="cuar-payment-note cuar-js-payment-note" data-note-id="<?php echo esc_attr($note['id']); ?>">
-    <em class="cuar-timestamp cuar-js-timestamp"><?php echo $timestamp; ?></em>&nbsp;&ndash;&nbsp;<strong class="cuar-author cuar-js-author"><?php echo $author; ?></strong>
+    <em class="cuar-timestamp cuar-js-timestamp"><?php echo esc_html($timestamp); ?></em>&nbsp;&ndash;&nbsp;<strong class="cuar-author cuar-js-author"><?php echo esc_html($author); ?></strong>
     <p class="cuar-message cuar-js-message"><?php echo wpautop(esc_html($message)); ?></p>
 
     <div class="cuar-actions cuar-js-actions">

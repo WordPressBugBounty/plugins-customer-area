@@ -1,5 +1,8 @@
 <?php /**
- * Template version: 2.0.0
+ * Template version: 2.0.1
+ *
+ * -= 2.0.1 =-
+ * - Fix the empty Documentation button link
  *
  * -= 2.0.0 =-
  * - Code cleanup
@@ -41,7 +44,7 @@
             button-primary"><?php esc_html_e('Settings', 'cuar'); ?></a>
 		</li>
 		<li>
-			<a href="<?php cuar_site_url('/documentation/introduction'); ?>" class="button button-primary"
+			<a href="<?php echo cuar_site_url('/documentation/introduction'); ?>" class="button button-primary"
 			   target="_blank"><?php esc_html_e('Documentation', 'cuar'); ?></a>
 		</li>
 		<li>

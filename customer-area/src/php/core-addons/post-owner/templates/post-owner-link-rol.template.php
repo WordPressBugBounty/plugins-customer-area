@@ -1,5 +1,8 @@
 <?php /**
- * Template version: 1.0.1
+ * Template version: 1.0.2
+ *
+ * -= 1.0.2 =-
+ * - Escape displayed values (security hardening)
  *
  * -= 1.0.1 =-
  * - Escape the owner name (security fix)
@@ -24,7 +27,7 @@ $owner_data_title = esc_attr(sprintf(__('This content is assigned to the role: %
        class="btn btn-xs btn-default dropdown-toggle mr5"
        data-toggle="dropdown" aria-haspopup="true"
        aria-expanded="false"
-       title="<?php echo $owner_data_title; ?>">
+       title="<?php echo esc_attr($owner_data_title); ?>">
         <i class="fa fa-user pn"></i>&nbsp;<?php echo esc_html($owner_data_name); ?>
     </a>
     <?php if ($owner_links) { ?>
@@ -39,7 +42,7 @@ $owner_data_title = esc_attr(sprintf(__('This content is assigned to the role: %
                         <a href="<?php echo esc_url($owner_link['url']); ?>"
                            title="<?php echo esc_attr($owner_link['tooltip']); ?>"
                            class="<?php echo esc_attr($owner_link['extra_class']); ?>">
-                            <?php echo $owner_link['title']; ?>
+                            <?php echo wp_kses_post($owner_link['title']); ?>
                         </a>
                     </li>
                 <?php } ?>

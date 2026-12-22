@@ -1,6 +1,9 @@
 <?php
 /**
- * Template version: 3.1.0
+ * Template version: 3.1.1
+ *
+ * -= 3.1.1 =-
+ * - Escape displayed values (security hardening)
  *
  * -= 3.1.0 =-
  * - Replace clearfix CSS classes with cuar-clearfix
@@ -34,13 +37,13 @@ $footer = apply_filters('cuar/core/payments/templates/checkout/summary/footer', 
 
 <div class="panel">
     <div class="panel-heading">
-        <?php echo $title; ?>
+        <?php echo wp_kses_post($title); ?>
     </div>
     <div class="panel-body">
-        <?php echo $content; ?>
+        <?php echo wp_kses_post($content); ?>
     </div>
     <div class="panel-footer cuar-clearfix">
-        <?php echo $footer; ?>
+        <?php echo wp_kses_post($footer); ?>
     </div>
 </div>
 

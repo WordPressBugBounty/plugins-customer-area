@@ -107,7 +107,7 @@ function cuar_get_the_attached_file_link($post_id, $file, $action = 'download', 
  */
 function cuar_the_attached_file_link($post_id, $file, $action = 'download', $force_download = false)
 {
-    echo cuar_get_the_attached_file_link($post_id, $file, $action, $force_download);
+    echo esc_url(cuar_get_the_attached_file_link($post_id, $file, $action, $force_download));
 }
 
 /**
@@ -149,7 +149,7 @@ function cuar_get_the_attached_file_caption($post_id, $file)
  */
 function cuar_the_attached_file_caption($post_id, $file)
 {
-    echo cuar_get_the_attached_file_caption($post_id, $file);
+    echo esc_html(cuar_get_the_attached_file_caption($post_id, $file));
 }
 
 /**

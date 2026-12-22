@@ -1,5 +1,8 @@
 <?php
-/** Template version: 4.1.0
+/** Template version: 4.1.1
+ *
+ * -= 4.1.1 =-
+ * - Escape displayed values (security hardening)
  *
  * -= 4.1.0 =-
  * - Hide file size and "Download" text in files attachments panel on mobile view
@@ -151,8 +154,8 @@ $attachment_count = count($attachments);
 
                 <?php foreach ($attachments as $file_id => $file) : ?>
                 zip.file(
-                        '<?php echo $file['file']; ?>',
-                        urlToPromise('<?php cuar_the_attached_file_link($post->ID, $file, 'download'); ?>'),
+                        <?php echo wp_json_encode((string)$file['file']); ?>,
+                        urlToPromise(<?php echo wp_json_encode(cuar_get_the_attached_file_link($post->ID, $file, 'download')); ?>),
                         {binary: true});
                 <?php endforeach; ?>
 

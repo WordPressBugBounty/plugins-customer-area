@@ -1,5 +1,8 @@
 <?php
-/** Template version: 3.4.0
+/** Template version: 3.4.1
+ *
+ * -= 3.4.1 =-
+ * - Escape displayed values (security hardening)
  *
  * -= 3.4.0 =-
  * - Add new category tile
@@ -84,7 +87,7 @@ $owners = cuar_get_the_owner(get_the_ID(), false);
                             <?php endif; ?>
 
                             <span class="cuar-meta-tile-info">
-                                <?php echo $author_name; ?>
+                                <?php echo esc_html($author_name); ?>
                             </span>
                         </div>
 
@@ -117,7 +120,7 @@ $owners = cuar_get_the_owner(get_the_ID(), false);
                                                 <a href="<?php echo esc_url($author_link['url']); ?>"
                                                    title="<?php echo esc_attr($author_link['tooltip']); ?>"
                                                    class="<?php echo esc_attr($author_link['extra_class']); ?>">
-                                                    <?php echo $author_link['title']; ?>
+                                                    <?php echo wp_kses_post($author_link['title']); ?>
                                                 </a>
                                             </li>
                                         <?php } ?>
@@ -144,7 +147,7 @@ $owners = cuar_get_the_owner(get_the_ID(), false);
                     <div class="cuar-meta-value">
                         <div class="cuar-panel-meta-tile-sub-head mb5">
                             <span class="cuar-meta-tile-info">
-                                <?php echo $date; ?>
+                                <?php echo esc_html($date); ?>
                             </span>
                         </div>
                         <div class="cuar-panel-meta-tile-links">
@@ -190,7 +193,7 @@ $owners = cuar_get_the_owner(get_the_ID(), false);
                                     <a href="<?php echo esc_url($category_url); ?>"
                                        class="btn btn-xs btn-default"
                                        title="<?php echo esc_attr(sprintf(__('Show all similar contents published in category: %1$s', 'cuar'), $category_name)); ?>">
-                                        <i class="fa fa-tag pn"></i> <?php echo $category_name; ?>
+                                        <i class="fa fa-tag pn"></i> <?php echo esc_html($category_name); ?>
                                     </a>
                                 </div>
                             </div>
@@ -250,12 +253,12 @@ $owners = cuar_get_the_owner(get_the_ID(), false);
                     slick-slide-item">
                         <div class="panel panel-tile cuar-panel-meta-tile">
                             <div class="panel-body">
-                                <i class="fa fa-<?php echo $tile_data['icon']; ?> icon-bg"></i>
+                                <i class="fa fa-<?php echo esc_attr($tile_data['icon']); ?> icon-bg"></i>
                                 <div class="cuar-meta-label"><?php _e('Assigned to', 'cuar'); ?></div>
                                 <div class="cuar-meta-value">
                                     <div class="cuar-panel-meta-tile-sub-head mb5">
                                         <span class="cuar-meta-tile-info">
-                                            <?php echo $tile_data['head']; ?>
+                                            <?php echo esc_html($tile_data['head']); ?>
                                         </span>
                                     </div>
                                     <div class="cuar-panel-meta-tile-links">

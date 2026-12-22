@@ -1,5 +1,8 @@
 <?php
-/** Template version: 3.3.1
+/** Template version: 3.3.2
+ *
+ * -= 3.3.2 =-
+ * - Escape displayed values (security hardening)
  *
  * -= 3.3.1 =-
  * - Escape the author name (security hardening)
@@ -41,7 +44,7 @@ $thumb_header = apply_filters('cuar/private-content/view/header?addon=' . $curre
 $thumb_sub_header = apply_filters('cuar/private-content/view/header?addon=' . $current_addon_slug, '', $post);
 ?>
 
-<div class="collection-item of-h mix col-xs-12 col-sm-6 col-md-4 col-lg-3 col-xl-2<?php echo $extra_class; ?>">
+<div class="collection-item of-h mix col-xs-12 col-sm-6 col-md-4 col-lg-3 col-xl-2<?php echo esc_attr($extra_class); ?>">
     <div class="collection-item-wrapper panel panel-tile br-a">
 
         <div class="collection-list-blocks cuar-clearfix">
@@ -55,10 +58,10 @@ $thumb_sub_header = apply_filters('cuar/private-content/view/header?addon=' . $c
                                         <i class="collection-thumbnail-icon <?php echo esc_attr($thumb_icon); ?>"></i>
                                     <?php endif; ?>
                                     <?php if ($thumb_header !== '') : ?>
-                                        <span class="collection-thumbnail-header h4 mbn"><?php echo $thumb_header; ?></span>
+                                        <span class="collection-thumbnail-header h4 mbn"><?php echo wp_kses_post($thumb_header); ?></span>
                                     <?php endif; ?>
                                     <?php if ( !$thumb_sub_header !== '') : ?>
-                                        <span class="collection-thumbnail-subheader h5"><?php echo $thumb_sub_header; ?></span>
+                                        <span class="collection-thumbnail-subheader h5"><?php echo wp_kses_post($thumb_sub_header); ?></span>
                                     <?php endif; ?>
                                 </div>
                             </div>
@@ -84,7 +87,7 @@ $thumb_sub_header = apply_filters('cuar/private-content/view/header?addon=' . $c
                         <?php the_title(); ?>
                     </a>
                 </div>
-                <p class="collection-excerpt br-t pt20"><?php echo get_the_excerpt(); ?></p>
+                <p class="collection-excerpt br-t pt20"><?php echo wp_kses_post(get_the_excerpt()); ?></p>
             </div>
         </div>
 
@@ -93,7 +96,7 @@ $thumb_sub_header = apply_filters('cuar/private-content/view/header?addon=' . $c
                 <div class="p5 table-layout"><i class="fa fa-user"></i><div><?php echo esc_html(get_the_author_meta('display_name')); ?></div></div>
             </div>
             <div class="collection-footer-meta-owner collection-list-right" data-toggle="tooltip" data-placement="top" data-original-title="<?php esc_attr_e('Assigned to', 'cuar') ?>">
-                <div class="p5 pln va-m"><i class="fa fa-group"></i> <?php echo cuar_get_the_owner(); ?></div>
+                <div class="p5 pln va-m"><i class="fa fa-group"></i> <?php echo wp_kses_post(cuar_get_the_owner()); ?></div>
             </div>
         </div>
     </div>

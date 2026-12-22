@@ -73,6 +73,43 @@ class CUAR_AdminAreaAddOn extends CUAR_AddOn {
 
 	/*------- AJAX --------------------------------------------------------------------------------------------------*/
 
+	/**
+	 * Folder actions (create, change permissions, protect) only apply to the private files storage folder and to the
+	 * FTP folder, the two folders the settings page offers to fix.
+	 *
+	 * @param string $path
+	 *
+	 * @return bool
+	 */
+	private function is_allowed_folder_action_path( $path ) {
+		$allowed = array();
+
+		/** @var CUAR_PostOwnerAddOn $po_addon */
+		$po_addon = $this->plugin->get_addon( 'post-owner' );
+		if ( $po_addon ) {
+			$allowed[] = $po_addon->get_base_private_storage_directory( false );
+		}
+
+		/** @var CUAR_PrivateFileAddOn $pf_addon */
+		$pf_addon = $this->plugin->get_addon( 'private-files' );
+		if ( $pf_addon ) {
+			$allowed[] = $pf_addon->get_ftp_path( false );
+		}
+
+		$path = untrailingslashit( wp_normalize_path( $path ) );
+		if ( '' === $path || false !== strpos( $path, '..' ) ) {
+			return false;
+		}
+
+		foreach ( $allowed as $dir ) {
+			if ( ! empty( $dir ) && untrailingslashit( wp_normalize_path( $dir ) ) === $path ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
 	public function ajax_folder_action() {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error( __( 'You are not allowed to do that', 'cuar' ) );
@@ -82,10 +119,20 @@ class CUAR_AdminAreaAddOn extends CUAR_AddOn {
 			wp_send_json_error( 'CSRF Error' );
 		}
 
-		$action = isset( $_POST['folder_action'] ) ? $_POST['folder_action'] : '';
-		$path   = isset( $_POST['path'] ) ? $_POST['path'] : '';
-		$extra  = isset( $_POST['extra'] ) ? $_POST['extra'] : '';
+		$action = ( isset( $_POST['folder_action'] ) && is_string( $_POST['folder_action'] ) ) ? sanitize_key( wp_unslash( $_POST['folder_action'] ) ) : '';
+		$path   = ( isset( $_POST['path'] ) && is_string( $_POST['path'] ) ) ? wp_unslash( $_POST['path'] ) : ''; // Exact match against the allowed directories below
+		$extra  = ( isset( $_POST['extra'] ) && is_string( $_POST['extra'] ) ) ? sanitize_text_field( wp_unslash( $_POST['extra'] ) ) : '';
 		if ( empty( $action ) || empty( $path ) ) {
+			wp_send_json_error( __( 'Missing parameters', 'cuar' ) );
+		}
+
+		// Only the folders proposed on the settings page: private files storage and FTP folder
+		if ( ! $this->is_allowed_folder_action_path( $path ) ) {
+			wp_send_json_error( __( 'You are not allowed to do that', 'cuar' ) );
+		}
+
+		// Permissions: an octal mode such as 770 or 0770
+		if ( '' !== $extra && ! preg_match( '/^0?[0-7]{3}$/', $extra ) ) {
 			wp_send_json_error( __( 'Missing parameters', 'cuar' ) );
 		}
 
@@ -392,7 +439,6 @@ class CUAR_AdminAreaAddOn extends CUAR_AddOn {
 	 * Print the dashboard/about page
 	 */
 	protected function print_dashboard() {
-		$current_tab = isset( $_GET['tab'] ) ? sanitize_text_field($_GET['tab']) : 'blog';
 		$tabs        = array(
 			'whats-new' => array(
 				'url'   => admin_url( 'admin.php?page=wpca&tab=whats-new' ),
@@ -411,6 +457,16 @@ class CUAR_AdminAreaAddOn extends CUAR_AddOn {
 				'label' => __( "Add-ons &amp; themes", 'cuar' )
 			),
 		);
+
+		// Administrators land on the Add-ons tab (suggestions), other users on the blog
+		$suggestions = cuar_addon( 'addon-suggestions' );
+		$default_tab = ( $suggestions && $suggestions->can_show() ) ? 'addons' : 'blog';
+
+		// Display only (no action taken); the tab must be one of the known ones, it builds a template path
+		$current_tab = ( isset( $_GET['tab'] ) && is_string( $_GET['tab'] ) ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( ! isset( $tabs[ $current_tab ] ) ) {
+			$current_tab = $default_tab;
+		}
 
 		$page_title           = sprintf( __( 'Welcome to WP Customer Area %s', 'cuar' ), $this->plugin->get_major_version() );
 		$hero_message_primary = sprintf( __( '<strong>WP Customer Area</strong> %s is more powerful, stable and secure than ever before. We hope you will enjoy using it.',

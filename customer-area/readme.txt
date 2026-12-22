@@ -5,8 +5,8 @@ Donate link:        https://wp-customerarea.com/addons/
 Tags:               client portal,customer portal,private files,client area,customer area
 Requires at least:  5.0
 Requires PHP:       7.2
-Tested up to:       7.1
-Stable tag:         8.4.8
+Tested up to:       7.2
+Stable tag:         8.5.0
 License:            GPLv2 or later
 License URI:        http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -103,6 +103,16 @@ You have all the information on the [plugin website](https://wp-customerarea.com
 Open a new topic on the plugin's support forum, I will consider every feature request and all ideas are welcome.
 
 == Changelog ==
+
+= 8.5.0 (2026/12/22) =
+
+* New: the "Add-ons & themes" tab of the dashboard suggests the add-ons that match how you use WP Customer Area, and a short hint appears on a few plugin screens. Administrators only, each hint can be hidden for good, and everything is computed on your site: nothing is sent.
+* Changed: the WP Customer Area dashboard now opens on the "Add-ons & themes" tab for administrators.
+* Updated: translation template (cuar.pot).
+* Security: general hardening (output escaping in several templates, stricter checks in an admin tool).
+* Fixed: the Documentation button of the WP Customer Area dashboard had no link.
+* Tested with WordPress 7.2.
+* Template versions bumped: dashboard-part-addons (2.0.0), customer-private-files-single-post-header (3.4.1), customer-private-pages-single-post-header (3.3.1), customer-private-files-content-item (3.3.2), customer-private-pages-content-item (3.3.2), customer-private-files-single-post-footer (4.1.1), post-owner-link-usr / -grp / -prj / -rol (1.0.2), payments-checkout-summary (3.1.1), edit-content-form-success (3.0.1), payment-editor-note-list-item (4.0.1), dashboard-page (2.0.1). New template: addon-suggestion-hint (1.0.0). If your theme overrides them, update your copies.
 
 = 8.4.8 (2026/12/07) =
 
