@@ -120,30 +120,9 @@ if ( !class_exists('CUAR_ContainerOwnerAddOn')) :
          */
         public function protect_single_container_access()
         {
-            $private_container_types = $this->plugin->get_container_post_types();
-
-            // If not on a matching post type, we do nothing
-            if (empty($private_container_types) || !is_singular($private_container_types)) return;
-
-            // If not logged-in, we ask for details
-            if ( !is_user_logged_in())
-            {
-                $this->plugin->login_then_redirect_to_url(get_permalink());
-            }
-
-            // If not authorized to view the page, we bail
-            $post = get_queried_object();
-            $author_id = $post->post_author;
-            $current_user_id = apply_filters('cuar/core/ownership/protect-single-post/override-user-id', get_current_user_id());
-
-            $is_current_user_owner = $this->is_user_owner_of_container($post->ID, $current_user_id);
-            if ( !($is_current_user_owner || $author_id == $current_user_id || current_user_can('cuar_view_any_' . get_post_type())))
-            {
-                wp_die(__("You are not authorized to view this page", "cuar"));
-                exit();
-            }
-
-            do_action('cuar/core/ownership/protect-single-post/on-access-granted', $post);
+            /** @var CUAR_PostOwnerAddOn $po_addon */
+            $po_addon = $this->plugin->get_addon('post-owner');
+            $po_addon->protect_displayed_posts($this->plugin->get_container_post_types(), false);
         }
 
         /*------- OTHER FUNCTIONS ---------------------------------------------------------------------------------------*/

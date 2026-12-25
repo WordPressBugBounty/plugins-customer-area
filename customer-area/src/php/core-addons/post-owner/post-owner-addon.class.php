@@ -75,6 +75,9 @@ if (!class_exists('CUAR_PostOwnerAddOn')) :
             else
             {
                 add_action('template_redirect', [&$this, 'protect_single_post_access']);
+                add_filter('redirect_canonical', [&$this, 'prevent_canonical_redirect_to_protected_post'], 10, 2);
+                add_filter('old_slug_redirect_url', [&$this, 'prevent_canonical_redirect_to_protected_post']);
+                add_action('pre_comment_on_post', [&$this, 'protect_comment_submission']);
                 add_action('init', [&$this, 'register_query_var']);
 
                 // Private content is only readable one post at a time, through the ownership check above. Keep it
@@ -1399,42 +1402,236 @@ if (!class_exists('CUAR_PostOwnerAddOn')) :
          */
         public function protect_single_post_access()
         {
-            $private_post_types = $this->plugin->get_content_post_types();
+            $this->protect_displayed_posts($this->plugin->get_content_post_types(), true);
+        }
 
-            // If not on a matching post type, we do nothing
-            if (empty($private_post_types) || !is_singular($private_post_types))
+        /**
+         * Check access to the posts of the given types that the main query will display.
+         *
+         * The check runs on the posts WordPress actually loaded, not on the queried object: a request can name a
+         * public page (pagename) while the main query loads a private post by its slug.
+         *
+         * @param string[] $post_types           Post types to protect
+         * @param bool     $only_protected_posts Skip the posts that is_post_protected() does not flag
+         */
+        public function protect_displayed_posts($post_types, $only_protected_posts)
+        {
+            global $wp_query;
+
+            if (empty($post_types) || !($wp_query instanceof WP_Query) || empty($wp_query->posts))
             {
                 return;
             }
 
-            // If post is not protected, we do nothing
-            $post = get_queried_object();
-            if (!$this->is_post_protected($post->ID))
+            $protected_posts = [];
+            foreach ($wp_query->posts as $post)
+            {
+                $post = get_post($post);
+                if (!$post || !in_array($post->post_type, $post_types, true))
+                {
+                    continue;
+                }
+
+                if ($only_protected_posts && !$this->is_post_protected($post->ID, $post->post_type))
+                {
+                    continue;
+                }
+
+                $protected_posts[] = $post;
+            }
+
+            if (empty($protected_posts))
             {
                 return;
             }
 
-            // If not logged-in, we ask for details
+            // Listings (sticky posts, search plugins...) and 404 pages (e.g. a page number out of range): only drop
+            // the posts the current user cannot view
+            if (is_404() || !is_singular())
+            {
+                $this->remove_unviewable_posts_from_main_query($protected_posts);
+
+                return;
+            }
+
+            foreach ($protected_posts as $post)
+            {
+                $this->check_access_to_displayed_post($post);
+            }
+        }
+
+        /**
+         * @param WP_Post[] $protected_posts Protected posts of the main query
+         */
+        private function remove_unviewable_posts_from_main_query($protected_posts)
+        {
+            global $wp_query;
+
+            $user_id = $this->get_user_id_for_access_checks();
+            $removed_ids = [];
+            foreach ($protected_posts as $post)
+            {
+                if (!$this->can_user_view_protected_post($post, $user_id))
+                {
+                    $removed_ids[] = (int)$post->ID;
+                }
+            }
+
+            if (empty($removed_ids))
+            {
+                return;
+            }
+
+            $wp_query->posts = array_values(array_filter($wp_query->posts, function ($post) use ($removed_ids) {
+                $post = get_post($post);
+
+                return $post && !in_array((int)$post->ID, $removed_ids, true);
+            }));
+            $wp_query->post_count = count($wp_query->posts);
+            $wp_query->current_post = -1;
+            $wp_query->post = $wp_query->post_count > 0 ? $wp_query->posts[0] : null;
+            $GLOBALS['post'] = $wp_query->post;
+        }
+
+        /**
+         * @return int The user whose access is checked (filterable, e.g. when an administrator switches users)
+         */
+        private function get_user_id_for_access_checks()
+        {
+            return (int)apply_filters('cuar/core/ownership/protect-single-post/override-user-id', get_current_user_id());
+        }
+
+        /**
+         * Do not accept comments on a private post from someone who cannot view it (the comment redirect would also
+         * give away its address).
+         *
+         * @param int $post_id
+         */
+        public function protect_comment_submission($post_id)
+        {
+            $post = get_post($post_id);
+            if (!$post || !in_array($post->post_type, $this->get_protected_post_types(), true))
+            {
+                return;
+            }
+
+            if (!$this->can_user_view_protected_post($post, $this->get_user_id_for_access_checks()))
+            {
+                wp_die(__("You are not authorized to view this page", "cuar"), '', ['response' => 403]);
+                exit();
+            }
+        }
+
+        /**
+         * @param WP_Post $post A protected post the main query will display
+         */
+        private function check_access_to_displayed_post($post)
+        {
+            // A protected post is only shown on its own single view, never under another queried object
+            $queried_object = get_queried_object();
+            if (!is_singular() || !($queried_object instanceof WP_Post) || (int)$queried_object->ID !== (int)$post->ID)
+            {
+                wp_die(__("You are not authorized to view this page", "cuar"), '', ['response' => 403]);
+                exit();
+            }
+
+            // If not logged-in, we ask for details. The address after login is ID-based so that the login
+            // screen does not give away the slug of the post.
             if (!is_user_logged_in())
             {
-                $this->plugin->login_then_redirect_to_url(get_permalink());
+                $this->plugin->login_then_redirect_to_url(add_query_arg([
+                    'post_type' => $post->post_type,
+                    'p'         => $post->ID,
+                ], home_url('/')));
             }
 
             // If not authorized to view the page, we bail
-            $author_id = $post->post_author;
-            $current_user_id = apply_filters('cuar/core/ownership/protect-single-post/override-user-id',
-                get_current_user_id());
-
-            $is_current_user_owner = $this->is_user_owner_of_post($post->ID, $current_user_id);
-            if (!($is_current_user_owner || $author_id == $current_user_id
-                  || current_user_can('cuar_view_any_' . get_post_type()))
-            )
+            if (!$this->can_user_view_protected_post($post, $this->get_user_id_for_access_checks()))
             {
                 wp_die(__("You are not authorized to view this page", "cuar"));
                 exit();
             }
 
             do_action('cuar/core/ownership/protect-single-post/on-access-granted', $post);
+        }
+
+        /**
+         * Whether a user may view a private content or container post: its author, one of its owners, or a user
+         * allowed to view any post of that type.
+         *
+         * @param WP_Post|int $post
+         * @param int         $user_id
+         *
+         * @return bool
+         */
+        public function can_user_view_protected_post($post, $user_id)
+        {
+            $post = get_post($post);
+            if (!$post)
+            {
+                return false;
+            }
+
+            $user_id = (int)$user_id;
+            $is_container = in_array($post->post_type, $this->plugin->get_container_post_types(), true);
+
+            if (!$is_container && in_array($post->post_type, $this->plugin->get_content_post_types(), true)
+                && !$this->is_post_protected($post->ID, $post->post_type))
+            {
+                return true;
+            }
+
+            if ($user_id > 0 && (int)$post->post_author === $user_id)
+            {
+                return true;
+            }
+
+            $is_owner = $is_container
+                ? (bool)apply_filters('cuar/core/ownership/validate-container-ownership', false, $post->ID, $user_id)
+                : $this->is_user_owner_of_post($post->ID, $user_id);
+
+            return $is_owner || current_user_can('cuar_view_any_' . $post->post_type);
+        }
+
+        /**
+         * WordPress redirects some requests (?p=<id>, ?page_id=<id>, unknown slugs...) to the permalink of a post.
+         * Do not send visitors to the address of a private post they cannot view: it gives away its slug.
+         *
+         * @param string|false $redirect_url
+         * @param string       $requested_url
+         *
+         * @return string|false
+         */
+        public function prevent_canonical_redirect_to_protected_post($redirect_url, $requested_url = '')
+        {
+            if (empty($redirect_url))
+            {
+                return $redirect_url;
+            }
+
+            $protected_post_types = $this->get_protected_post_types();
+            $candidates = array_unique(array_filter(array_map('absint', [
+                url_to_postid($redirect_url),
+                get_query_var('p'),
+                get_query_var('page_id'),
+                get_query_var('attachment_id'),
+            ])));
+
+            foreach ($candidates as $post_id)
+            {
+                $post = get_post($post_id);
+                if (!$post || !in_array($post->post_type, $protected_post_types, true))
+                {
+                    continue;
+                }
+
+                if (!$this->can_user_view_protected_post($post, $this->get_user_id_for_access_checks()))
+                {
+                    return false;
+                }
+            }
+
+            return $redirect_url;
         }
 
         /**
@@ -1489,9 +1686,21 @@ if (!class_exists('CUAR_PostOwnerAddOn')) :
          */
         public function exclude_private_content_from_main_query($where, $query)
         {
-            if (is_admin() || !($query instanceof WP_Query) || !$query->is_main_query() || $query->is_singular())
+            if (is_admin() || !($query instanceof WP_Query) || !$query->is_main_query())
             {
                 return $where;
+            }
+
+            // Singular views are checked in protect_single_post_access(). A singular request that names a public
+            // post as its queried object (pagename) must not load a private post through another query var.
+            if ($query->is_singular())
+            {
+                $queried_object = isset($query->queried_object) ? $query->queried_object : null;
+                if (!($queried_object instanceof WP_Post)
+                    || in_array($queried_object->post_type, $this->get_protected_post_types(), true))
+                {
+                    return $where;
+                }
             }
 
             return $where . $this->get_protected_post_types_sql_exclusion();

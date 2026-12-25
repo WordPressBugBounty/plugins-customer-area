@@ -6,7 +6,7 @@ Tags:               client portal,customer portal,private files,client area,cust
 Requires at least:  5.0
 Requires PHP:       7.2
 Tested up to:       7.2
-Stable tag:         8.5.0
+Stable tag:         8.5.1
 License:            GPLv2 or later
 License URI:        http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -103,6 +103,10 @@ You have all the information on the [plugin website](https://wp-customerarea.com
 Open a new topic on the plugin's support forum, I will consider every feature request and all ideas are welcome.
 
 == Changelog ==
+
+= 8.5.1 (2026/12/25) =
+
+* Security: hardened the access checks on private content and project pages. Thanks to Yubin Jang (Patchstack) for reporting this. Updating is strongly recommended.
 
 = 8.5.0 (2026/12/22) =
 
